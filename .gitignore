@@ -1,0 +1,75 @@
+# Learn more https://docs.github.com/en/get-started/getting-started-with-git/ignoring-files
+
+# dependencies
+node_modules/
+
+# Expo
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+
+# Native
+.kotlin/
+*.orig.*
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+
+# Metro
+.metro-health-check*
+
+# debug
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+
+# macOS
+.DS_Store
+*.pem
+
+# local env files
+.env*.local
+
+# typescript
+*.tsbuildinfo
+
+# generated native folders
+/ios
+/android
+
+# release signing, never commit these
+*.keystore
+keystore.properties
+
+# reference material, cloned separately and not part of this project
+/8BallPool-main/
+/PoolPredictor-master/
+/*.apk
+/*.aab
+
+# gradle output from the local Expo module
+modules/**/build/
+.gradle/
+local.properties
+*.hprof
+
+# tooling
+.claude/
+.serena/
+.idea/
+.vscode/
+*.iml
+
+# staged release assets
+/dist-release/
+
+# local reference captures
+/screenshots/
+node_modules/
+android/
+*.apk
+.gradle/
+.expo/
