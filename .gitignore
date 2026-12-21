@@ -69,7 +69,7 @@ local.properties
 # local reference captures
 /screenshots/
 node_modules/
-android/
+/android/
 *.apk
 .gradle/
 .expo/
