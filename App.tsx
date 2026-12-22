@@ -35,7 +35,7 @@ import {
   Toggle,
 } from './src/app/components/ui';
 import { palette } from './src/app/palette';
-import { useCapture, type CaptureApi } from './src/app/useCapture';
+import { useCapture, type CaptureApi, type LatencyMode } from './src/app/useCapture';
 import { useOverlay } from './src/app/useOverlay';
 
 const DEG = 180 / Math.PI;
@@ -100,6 +100,7 @@ export default function App() {
   // 18 px, with room to spare.
   const [captureScale, setCaptureScale] = useState(0.75);
   const [captureFps, setCaptureFps] = useState(15);
+  const [latency, setLatency] = useState<LatencyMode>('stable');
 
   const [adjust, setAdjust] = useState<CalibrationAdjustment>(IDENTITY_ADJUSTMENT);
   const [showTable, setShowTable] = useState(false);
@@ -338,7 +339,7 @@ export default function App() {
     }
   }, []);
 
-  const capture = useCapture(captureConfig, adjust, onVision, onLost);
+  const capture = useCapture(captureConfig, adjust, onVision, onLost, latency);
 
   // The panel listener is registered once and would otherwise hold the first
   // render's capture api forever.
@@ -728,6 +729,19 @@ export default function App() {
         </Section>
 
         <Section title="Capture tuning">
+          <SegmentedControl<LatencyMode>
+            options={[
+              { value: 'stable', label: 'Stable' },
+              { value: 'responsive', label: 'Responsive' },
+            ]}
+            value={latency}
+            onChange={setLatency}
+          />
+          <Note>
+            Responsive cuts the aim smoothing and stale-line hold so the guide
+            follows the cue sooner. The line may jitter slightly on a noisy
+            capture; switch back to Stable if it flickers.
+          </Note>
           <Slider
             label="Capture scale"
             value={captureScale}

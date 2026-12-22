@@ -62,6 +62,10 @@ export interface CaptureApi {
 /** How often the control panel is allowed to re-render from capture data. */
 const UI_UPDATE_INTERVAL_MS = 250;
 
+export type { LatencyMode } from '../vision/latency';
+
+import { RESPONSIVE_LATCH, RESPONSIVE_SMOOTHING, type LatencyMode } from '../vision/latency';
+
 /**
  * Drives the native screen-capture pipeline and turns its frames into worlds.
  *
@@ -76,15 +80,22 @@ export function useCapture(
   config: CaptureConfig,
   adjust: CalibrationAdjustment,
   onVision?: (vision: LatchedVision) => void,
-  onLost?: () => void
+  onLost?: () => void,
+  latency: LatencyMode = 'stable'
 ): CaptureApi {
   const [running, setRunning] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [vision, setVision] = useState<LatchedVision | null>(null);
   const [stats, setStats] = useState<CaptureStats>(EMPTY_STATS);
 
-  const smoother = useMemo(() => new FrameSmoother(), []);
-  const latch = useMemo(() => new VisionLatch(), []);
+  const smoother = useMemo(
+    () => new FrameSmoother(latency === 'responsive' ? RESPONSIVE_SMOOTHING : undefined),
+    [latency]
+  );
+  const latch = useMemo(
+    () => new VisionLatch(latency === 'responsive' ? RESPONSIVE_LATCH : undefined),
+    [latency]
+  );
 
   // Read inside the frame listener, which is created once. Without the refs it
   // would capture the first render's values and never see a calibration change.
