@@ -73,7 +73,7 @@ export default function App() {
   /** True once a full pull-back has taught the meter its bottom end. */
   const [powerSettled, setPowerSettled] = useState(false);
 
-  const [maxDepth, setMaxDepth] = useState(1);
+  const [maxDepth, setMaxDepth] = useState(2);
   const [maxCushions, setMaxCushions] = useState(3);
   const [cueBallSpin, setCueBallSpin] =
     useState<EngineOptions['cueBallSpin']>('auto');
@@ -100,7 +100,8 @@ export default function App() {
   // 18 px, with room to spare.
   const [captureScale, setCaptureScale] = useState(0.75);
   const [captureFps, setCaptureFps] = useState(15);
-  const [latency, setLatency] = useState<LatencyMode>('stable');
+  const [latency, setLatency] = useState<LatencyMode>('instan');
+  const [postShot, setPostShot] = useState(true);
 
   const [adjust, setAdjust] = useState<CalibrationAdjustment>(IDENTITY_ADJUSTMENT);
   const [showTable, setShowTable] = useState(false);
@@ -171,12 +172,14 @@ export default function App() {
    * of the app seizing up.
    */
   const skipFramesRef = useRef(0);
+  const shotAtRef = useRef<number | null>(null);
 
   const liveRef = useRef({
     power,
     powerSource,
     engine,
     captureConfig,
+    postShot,
     scene: { showTable, showBalls, showCutAngle } as SceneOptions,
   });
   liveRef.current = {
@@ -184,6 +187,7 @@ export default function App() {
     powerSource,
     engine,
     captureConfig,
+    postShot,
     scene: { showTable, showBalls, showCutAngle },
   };
 
@@ -206,6 +210,21 @@ export default function App() {
     // tracks them and looks live, which is worse than drawing nothing. So when
     // there is no aim to follow, clear and wait for the next one.
     if (vision.aimAngle === null) {
+      if (s.postShot) {
+        // Keep the predicted shot on screen while the balls play it out, then
+        // clear once the next rally has had time to start.
+        if (shotAtRef.current === null) shotAtRef.current = Date.now();
+        if (Date.now() - shotAtRef.current > 4000 && !clearedRef.current) {
+          clearedRef.current = true;
+          pushedRef.current = null;
+          try {
+            OverlayNative.clearScene();
+          } catch {
+            // Nothing to clear if the module is not there.
+          }
+        }
+        return;
+      }
       if (!clearedRef.current) {
         clearedRef.current = true;
         pushedRef.current = null;
@@ -217,6 +236,7 @@ export default function App() {
       }
       return;
     }
+    shotAtRef.current = null;
     clearedRef.current = false;
 
     const angle = vision.aimAngle!;
@@ -733,14 +753,27 @@ export default function App() {
             options={[
               { value: 'stable', label: 'Stable' },
               { value: 'responsive', label: 'Responsive' },
+              { value: 'instan', label: 'Instan' },
             ]}
             value={latency}
             onChange={setLatency}
           />
           <Note>
-            Responsive cuts the aim smoothing and stale-line hold so the guide
-            follows the cue sooner. The line may jitter slightly on a noisy
-            capture; switch back to Stable if it flickers.
+            Instan adopts every fresh aim reading with no averaging, so the line
+            is drawn on the first frame. Responsive is a middle ground; Stable
+            smooths the most and lags the most.
+          </Note>
+          <SegmentedControl<'hold' | 'clear'>
+            options={[
+              { value: 'hold', label: 'Tahan setelah shot' },
+              { value: 'clear', label: 'Hapus setelah shot' },
+            ]}
+            value={postShot ? 'hold' : 'clear'}
+            onChange={(v) => setPostShot(v === 'hold')}
+          />
+          <Note>
+            Tahan setelah shot keeps the predicted paths and every struck ball
+            visible while the balls move, clearing after four seconds.
           </Note>
           <Slider
             label="Capture scale"

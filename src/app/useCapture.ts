@@ -64,7 +64,22 @@ const UI_UPDATE_INTERVAL_MS = 250;
 
 export type { LatencyMode } from '../vision/latency';
 
-import { RESPONSIVE_LATCH, RESPONSIVE_SMOOTHING, type LatencyMode } from '../vision/latency';
+import {
+  INSTAN_LATCH,
+  INSTAN_SMOOTHING,
+  RESPONSIVE_LATCH,
+  RESPONSIVE_SMOOTHING,
+  type LatencyMode,
+} from '../vision/latency';
+
+const SMOOTHING_PRESETS = {
+  responsive: RESPONSIVE_SMOOTHING,
+  instan: INSTAN_SMOOTHING,
+};
+const LATCH_PRESETS = {
+  responsive: RESPONSIVE_LATCH,
+  instan: INSTAN_LATCH,
+};
 
 /**
  * Drives the native screen-capture pipeline and turns its frames into worlds.
@@ -89,11 +104,11 @@ export function useCapture(
   const [stats, setStats] = useState<CaptureStats>(EMPTY_STATS);
 
   const smoother = useMemo(
-    () => new FrameSmoother(latency === 'responsive' ? RESPONSIVE_SMOOTHING : undefined),
+    () => new FrameSmoother(SMOOTHING_PRESETS[latency as keyof typeof SMOOTHING_PRESETS]),
     [latency]
   );
   const latch = useMemo(
-    () => new VisionLatch(latency === 'responsive' ? RESPONSIVE_LATCH : undefined),
+    () => new VisionLatch(LATCH_PRESETS[latency as keyof typeof LATCH_PRESETS]),
     [latency]
   );
 
